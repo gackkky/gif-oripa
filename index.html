@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://nekos.best https://cataas.com https://github.githubassets.com; connect-src https://nekos.best https://cataas.com; base-uri 'none'; form-action 'none'">
 <title>GIFオリパ</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;800&display=swap">
 <style>
@@ -34,6 +35,9 @@ body:is([data-tier="3"],[data-tier="4"]) #rays::before{background:repeating-coni
 header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:14px 16px;position:relative;z-index:7}
 h1{margin:0;font-size:24px;line-height:1.1;color:var(--gold);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
 header div{display:flex;gap:8px;align-items:center}
+#gh{display:grid;place-items:center;width:44px;height:44px;flex:none;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;overflow:hidden}
+#gh:hover{filter:brightness(.93)}
+@media(max-width:430px){header{gap:8px;padding:12px}header div{gap:6px}h1{font-size:20px}#snd{padding:8px 10px}}
 main{min-height:calc(100% - 76px);display:grid;place-items:center;align-content:center;padding:0 16px 28px;position:relative}
 
 /* パック */
@@ -116,6 +120,7 @@ main{min-height:calc(100% - 76px);display:grid;place-items:center;align-content:
       <option value="mix">ぜんぶ</option><option value="cat">ねこ</option><option value="anime">アニメ</option>
     </select>
     <button id="snd" type="button">音 ON</button>
+    <a id="gh" href="https://github.com/gackkky/gif-oripa" target="_blank" rel="noopener noreferrer" title="GitHubでコードを見る"><img src="https://github.githubassets.com/favicons/favicon.svg" width="24" height="24" alt="GitHub"></a>
   </div>
 </header>
 
@@ -197,7 +202,10 @@ const SOURCES = {
 let blocked = false;
 const BLOCKED = 'この画面では外部のGIFを読み込めません。ファイルをダウンロードして、ChromeやSafariで開いてください';
 document.addEventListener('securitypolicyviolation', e => { if (/^(img|connect|default)-src/.test(e.effectiveDirective)) blocked = true });
+// 決めた2サイトのhttpsのURL以外は受け付けない
+const safe = u => { try { const x = new URL(u); return x.protocol === 'https:' && ['nekos.best', 'cataas.com'].includes(x.hostname) } catch { return false } };
 const load = (g, ms = 20000) => new Promise((ok, ng) => {
+  if (!safe(g.url)) return ng(new Error('url'));
   const i = new Image(), t = setTimeout(() => ng(new Error('timeout')), ms);
   i.referrerPolicy = 'no-referrer';
   i.onload = () => { clearTimeout(t); ok(g) };
@@ -384,7 +392,7 @@ $('snd').onclick = () => { sound = !sound; store.set('sound', sound); showSound(
 $('pool').value = store.get('pool', 'mix'); if (!$('pool').value) $('pool').value = 'mix';
 $('pool').onchange = () => { store.set('pool', $('pool').value); prefetch() };
 $('burst').setAttribute('d', 'M' + Array.from({ length: 36 }, (_, i) => { const r = i % 2 ? 78 : 112, a = i * Math.PI / 18; return (125 + r * Math.cos(a)).toFixed(1) + ' ' + (180 + r * Math.sin(a)).toFixed(1) }).join('L') + 'Z');
-showSound(); drawHist(store.get('hist', [])); prefetch();
+showSound(); drawHist(store.get('hist', []).filter(g => safe(g?.url) && TIERS[g.tier])); prefetch();
 setTimeout(() => { if (blocked && !busy) say(BLOCKED) }, 1500);
 }
 </script>
