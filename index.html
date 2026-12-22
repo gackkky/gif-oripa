@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>GIFオリパ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--c:#ff5a4a;--gold:#ffd23f;--ink:#2a0308}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#a50b1a;color:#fff;font:500 16px/1.5 "M PLUS 1p","Hiragino Sans","Yu Gothic UI",sans-serif;overflow-x:clip}
+h1,.big,.rank{font-family:"Dela Gothic One","Hiragino Sans","Yu Gothic UI",sans-serif;font-weight:400}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:2px solid var(--ink)}
+button{cursor:pointer;font-weight:800;padding:8px 18px;background:#fff;color:var(--ink)}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+select,input{background:#fff;color:var(--ink);padding:6px 10px}
+
+/* 背景の放射光 */
+#rays{position:fixed;inset:0;overflow:hidden;z-index:-1;background:radial-gradient(circle at 50% 45%,#e8202c,#8d0615 75%)}
+#rays::before{content:"";position:absolute;left:50%;top:46%;width:240vmax;height:240vmax;margin:-120vmax;border-radius:50%;background:repeating-conic-gradient(var(--c) 0 7deg,transparent 7deg 15deg);opacity:.3;transition:opacity .5s}
+body.hot #rays::before{opacity:.6}
+body.dark #rays{background:radial-gradient(circle at 50% 45%,#5b0713,#160104 75%)}
+body[data-tier="4"].hot #rays::before{opacity:.85}
+body:is([data-tier="3"],[data-tier="4"]) #hint{font-size:32px;background:linear-gradient(90deg,#ff6b81,#ffd166,#7dffa8,#6fd6ff,#d79bff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+body:is([data-tier="3"],[data-tier="4"]) #rays::before{background:repeating-conic-gradient(#ff3b5c 0 7deg,transparent 7deg 15deg,#ffb52e 15deg 22deg,transparent 22deg 30deg,#5dff8f 30deg 37deg,transparent 37deg 45deg,#38c6ff 45deg 52deg,transparent 52deg 60deg,#c86bff 60deg 67deg,transparent 67deg 72deg)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:14px 16px;position:relative;z-index:7}
+h1{margin:0;font-size:24px;line-height:1.1;color:var(--gold);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+header div{display:flex;gap:8px;align-items:center}
+main{min-height:calc(100% - 76px);display:grid;place-items:center;align-content:center;padding:0 16px 28px;position:relative}
+
+/* パック */
+#pack{position:relative;width:min(60vw,250px);aspect-ratio:250/360;padding:0;min-height:0;border:0;background:none;display:block;filter:drop-shadow(0 18px 0 #0004);animation:float 2.6s ease-in-out infinite}
+#pack svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#pack .t{clip-path:inset(-5% -5% 86% -5%)}
+#pack .b{clip-path:inset(14% -5% -5% -5%)}
+@keyframes float{50%{transform:translateY(-12px) rotate(1.5deg)}}
+#pack.shake{animation:shake .09s linear infinite}
+@keyframes shake{0%{transform:translate(calc(var(--s)*-1),2px) rotate(calc(var(--s)*-.18deg))}25%{transform:translate(var(--s),-2px)}50%{transform:translate(calc(var(--s)*-.6),-3px)}75%{transform:translate(calc(var(--s)*.7),3px)}100%{transform:translate(var(--s),1px)}}
+#pack.rip{animation:none}
+#pack.rip .t{transition:transform .6s cubic-bezier(.1,.7,.3,1),opacity .6s;transform:translate(55%,-60%) rotate(48deg);opacity:0}
+#pack.rip .b{transition:transform .7s .12s cubic-bezier(.6,0,.9,.4),opacity .3s .5s;transform:translateY(110%);opacity:0}
+.hint{margin:34px 0 0;font-size:20px;text-align:center}
+#stage{display:grid;place-items:center}
+
+/* カード */
+#result{width:min(100%,460px);display:grid;gap:14px}
+.persp{perspective:1100px}
+#card{position:relative;padding:10px;border-radius:16px;border:3px solid var(--ink);background:var(--frame);box-shadow:0 14px 0 #0005}
+#card.in{animation:deal .95s cubic-bezier(.15,.8,.25,1.15) both}
+@keyframes deal{0%{transform:translateY(40px) scale(.12) rotateY(900deg)}70%{transform:scale(1.1) rotateY(0)}100%{transform:none}}
+#card figure{margin:0;border-radius:8px;overflow:hidden;background:#12030a;display:grid;place-items:center;min-height:180px;border:2px solid var(--ink)}
+#card img{display:block;width:100%;max-height:46vh;object-fit:contain}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink);padding:8px 4px 0;font-weight:800}
+.cap span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap .src{flex:none;font-size:13px}
+.rank{position:absolute;top:-30px;left:-6px;font-size:54px;line-height:1;color:var(--rc);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;z-index:2;transform:rotate(-8deg)}
+#card.in .rank{animation:stamp .35s .85s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stamp{from{transform:rotate(-30deg) scale(5);opacity:0}}
+.t0{--rc:#fff;--frame:linear-gradient(135deg,#f3f3f3,#b9bec6 50%,#eee)}
+.t1{--rc:#6fd0ff;--frame:linear-gradient(135deg,#c4edff,#3aa8ee 50%,#b5e7ff)}
+.t2{--rc:#ff8cc3;--frame:linear-gradient(135deg,#ffd3e7,#ff5fa8 50%,#ffc9e0)}
+.t3{--rc:#ffd23f;--frame:linear-gradient(135deg,#fff3a8,#f0a800 45%,#fff0a0 60%,#d98e00)}
+.t4{--rc:#fff36b;--frame:linear-gradient(120deg,#ff8095,#ffd166,#8dffb0,#74d8ff,#d79bff,#ff8095,#ffd166);background-size:300% 100%!important;animation:holo 4s linear infinite}
+#card.t4.in{animation:deal .95s cubic-bezier(.15,.8,.25,1.15) both,holo 4s linear infinite}
+@keyframes holo{to{background-position:-200% 0}}
+
+.link{display:flex;gap:8px}
+.link input{flex:1;border-color:var(--ink)}
+.link button{flex:none;background:var(--gold)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#again{grid-column:1/-1;min-height:58px;font-size:20px;background:var(--gold)}
+#hist{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;max-width:min(100%,460px);margin-top:18px}
+#hist button{flex:none;width:72px;height:54px;padding:0;overflow:hidden;background:#12030a;border:3px solid var(--rc)}
+#hist img{width:100%;height:100%;object-fit:cover;display:block}
+#skip{position:fixed;right:16px;bottom:16px;z-index:8;background:#0008;color:#fff;border-color:#fff8}
+#msg{min-height:24px;margin:0;text-align:center;font-weight:800}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tier="0">
+<div id="rays"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".3" stop-color="#f2a900"/><stop offset=".48" stop-color="#fff6c4"/><stop offset=".62" stop-color="#e89500"/><stop offset="1" stop-color="#ffdf66"/></linearGradient>
+    <linearGradient id="crimp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#d98e00"/><stop offset="1" stop-color="#ffe98a"/></linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".12" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#5a1c00" stop-opacity="0"/><stop offset="1" stop-color="#5a1c00" stop-opacity=".45"/></linearGradient>
+    <symbol id="packart" viewBox="0 0 250 360" overflow="visible">
+      <path d="M4 4H246V356H4Z" fill="url(#foil)" stroke="#2a0308" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M4 60 246 24V300L4 336Z" fill="#d3101f"/>
+      <path id="burst" fill="#ffd23f" stroke="#2a0308" stroke-width="4" stroke-linejoin="round"/>
+      <g font-family="'Dela Gothic One','Hiragino Sans',sans-serif" text-anchor="middle" stroke="#2a0308" stroke-linejoin="round" paint-order="stroke">
+        <text x="125" y="170" font-size="72" fill="#fff" stroke-width="14" transform="rotate(-8 125 170)">GIF</text>
+        <text x="125" y="226" font-size="46" fill="#ff3b30" stroke-width="12" transform="rotate(-8 125 226)">オリパ</text>
+        <text x="125" y="312" font-size="19" fill="#ffd23f" stroke-width="6" transform="rotate(-8 125 312)">1パック1枚入り</text>
+      </g>
+      <path d="M6 6H244V30H6ZM6 330H244V354H6Z" fill="url(#crimp)"/>
+      <path d="M6 12H244M6 18H244M6 24H244M6 336H244M6 342H244M6 348H244" stroke="#9b5c00" stroke-width="1.5" opacity=".6"/>
+      <path d="M4 4H246V356H4Z" fill="url(#shine)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <h1>GIFオリパ</h1>
+  <div>
+    <select id="pool" aria-label="GIFの種類">
+      <option value="mix">ぜんぶ</option><option value="cat">ねこ</option><option value="anime">アニメ</option>
+    </select>
+    <button id="snd" type="button">音 ON</button>
+  </div>
+</header>
+
+<main>
+  <div id="stage">
+    <button id="pack" type="button" aria-label="パックを開ける">
+      <svg class="b"><use href="#packart"/></svg>
+      <svg class="t"><use href="#packart"/></svg>
+    </button>
+    <p class="hint big" id="hint">タップで開封</p>
+  </div>
+
+  <section id="result" hidden aria-live="polite">
+    <div class="persp"><div id="card">
+      <div class="rank" id="rank"></div>
+      <figure><img id="gif" alt="" referrerpolicy="no-referrer"></figure>
+      <div class="cap"><span id="name"></span><span class="src" id="src"></span></div>
+    </div></div>
+    <div class="link">
+      <input id="url" readonly aria-label="GIFのリンク">
+      <button id="copy" type="button">コピー</button>
+    </div>
+    <div class="row">
+      <button id="copymd" type="button">MDでコピー</button>
+      <button id="open" type="button">別タブで開く</button>
+      <button id="again" type="button">もう1パック開ける</button>
+    </div>
+  </section>
+  <p id="msg" role="status"></p>
+  <div id="hist" aria-label="引いたGIF"></div>
+</main>
+
+<button id="skip" type="button" hidden>スキップ</button>
+<canvas id="fx"></canvas><div id="flash"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.random() * a.length | 0];
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('gifOripa.' + k)) ?? d } catch { return d } },
+  set(k, v) { try { localStorage.setItem('gifOripa.' + k, JSON.stringify(v)) } catch {} }
+};
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// ---- レア度。weight が確率（合計100）。演出だけが変わる ----
+const TIERS = [
+  { name: 'N',   weight: 40, colors: ['#ffffff', '#d8dde5'] },
+  { name: 'R',   weight: 30, colors: ['#6fd0ff', '#ffffff'] },
+  { name: 'SR',  weight: 18, colors: ['#ff5fa8', '#ffc9e0', '#ffffff'] },
+  { name: 'SSR', weight: 9,  colors: ['#ffd23f', '#fff3a8', '#ff9d00'] },
+  { name: 'UR',  weight: 3,  colors: ['#ff3b5c', '#ffb52e', '#5dff8f', '#38c6ff', '#c86bff', '#ffffff'] }
+];
+const RAINBOW = TIERS[4].colors;
+const RAY = ['#ffd9d0', '#4fc3ff', '#ff5fa8', '#ffd23f', '#ffffff'];
+const forced = new URLSearchParams(location.search).get('r'); // ?r=UR で確定演出
+function rollTier() {
+  const f = TIERS.findIndex(t => t.name === forced);
+  if (f >= 0) return f;
+  let n = Math.random() * 100;
+  return Math.max(0, TIERS.findIndex(t => (n -= t.weight) < 0));
+}
+
+// ---- GIFの取得元 ----
+const ANIME = ['dance','happy','laugh','tableflip','thumbsup','facepalm','shocked','salute','highfive','yeet','spin','run','clap','smug','confused','nod','nope','bonk','cry','shrug','sleep','wave','pout'];
+// APIにつながらないときの予備
+const CATS = '1ozkXaGbz1CriQiG 1RFXsaXoyCZdplFx 1ZfGU7z1uIdnehgj 2T7yPn3J5qz54Ygy 2tKejk7oauPg3Yt4 38lyiUi0Hv9MzKwW 3mEJCz1Oj7l1E2tm 3prWPtfRjrBXs9M7 3Z6CcYkHotdUXQC9 48xLBZGSXgxZRMAB 5a3YH3bjZJWlsZ95 5HiPQ6HEHv1fQwPZ 60qItVZj8MctIDlg 6QhBxfMg4BuXGetL 6SzRQLt0yiPjLyNi 7oTjTbSAhqeQCl7O 8nqmX1ooqvk4fzRU 9dea9f3b-4fbf-4fea-89bc-1633ffdcf2aa 9WFz0kCbRxtVQQOn AYJNTBAktmH3Q7ka Bl1VkMG0EZaiSAhD BSZ5PYa5vf0g2P8A bUQvYwL24tiNJkG6 Cls8xWGi0Xm3d2EK DkbVDbfDUmSKKkGz dKRqBhDeLn42iFIz Dm5HtTGU5QLRJGwl eNDVAQengWOc0w5h enVLW5FlyzqDR4UQ fd5LzhKOnctOyhmK FeTFNaYroXqkDYTZ g5PltChg2Ms6TBFD Gb4wBVoaXOOrmXMp Gtr1p9H06A6O9HYU id1dWm34OeCMKTNT IzvZzWJMWGviKOMd JQ7LZczsRvPnDPAe kcH2b38F3A5Q8PkC KGubTpSanBHKiEVd kopgb6Rqf64osubp kuB1KdNKelVHPvKU KxxO9gprMWpcXD4o'.split(' ');
+async function json(u) {
+  const r = await fetch(u, { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const cat = (id, tags = []) => ({ url: 'https://cataas.com/cat/' + encodeURIComponent(id), name: tags.filter(t => t !== 'gif').slice(0, 3).join(' / ') || 'ねこ', src: 'CATAAS' });
+const SOURCES = {
+  async cat() { const d = await json('https://cataas.com/cat/gif?json=true&_=' + Date.now()); return cat(d.id, d.tags) },
+  async anime() { const d = (await json('https://nekos.best/api/v2/' + pick(ANIME))).results[0]; return { url: d.url, name: d.anime_name, src: 'nekos.best' } }
+};
+// チャットのプレビューなど、外部通信が禁止された画面かどうか
+let blocked = false;
+const BLOCKED = 'この画面では外部のGIFを読み込めません。ファイルをダウンロードして、ChromeやSafariで開いてください';
+document.addEventListener('securitypolicyviolation', e => { if (/^(img|connect|default)-src/.test(e.effectiveDirective)) blocked = true });
+const load = (g, ms = 20000) => new Promise((ok, ng) => {
+  const i = new Image(), t = setTimeout(() => ng(new Error('timeout')), ms);
+  i.referrerPolicy = 'no-referrer';
+  i.onload = () => { clearTimeout(t); ok(g) };
+  i.onerror = () => { clearTimeout(t); ng(new Error('image')) };
+  i.src = g.url;
+});
+async function draw(pool) {
+  const kind = pool === 'mix' ? pick(['cat', 'anime']) : pool;
+  try { return await load(await SOURCES[kind]()) }
+  catch (e) {
+    if (!blocked && pool !== 'anime') for (let i = 0; i < 2; i++) try { return await load(cat(pick(CATS))) } catch {}
+    if (!blocked && kind === 'cat' && pool === 'mix') try { return await load(await SOURCES.anime()) } catch {}
+    if (blocked) throw new Error(BLOCKED);
+    throw new Error('GIFを取れませんでした。通信を確認して、もう一度どうぞ');
+  }
+}
+
+// 次の1枚を先に読んでおく（開封を待たせない）
+let next = null;
+function prefetch() { const pool = $('pool').value; next = { pool, p: draw(pool).then(g => ({ g }), e => ({ e })) } }
+async function take() {
+  const pool = $('pool').value, n = next?.pool === pool ? next : null; next = null;
+  const r = n && await n.p;
+  return r?.g || blocked && r ? r : draw(pool).then(g => ({ g }), e => ({ e }));
+}
+
+// ---- 音（ファイルなし、その場で合成） ----
+let ac, sound = store.get('sound', true);
+const showSound = () => { $('snd').textContent = sound ? '音 ON' : '音 OFF'; $('snd').setAttribute('aria-pressed', sound) };
+function tone(f, at, len, type = 'triangle', vol = .12, to = f) {
+  if (!sound || !ac) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+}
+function noise(at, len, freq, vol = .25) {
+  if (!sound || !ac) return;
+  const n = ac.sampleRate * len | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(ac.destination); s.start(ac.currentTime + at);
+}
+const boom = t => {
+  noise(0, 1.1, 1400, .45); tone(150, 0, .7, 'sine', .4, 35);
+  const s = [523, 659, 784, 1047, 1319, 1568, 2093];
+  s.slice(0, 3 + t).forEach((f, i) => tone(f, .12 + i * .08, .55, 'triangle', .1));
+  if (t > 2) for (let i = 0; i < 16; i++) tone(2000 + Math.random() * 2400, .6 + i * .07, .3, 'sine', .035);
+};
+
+// ---- 粒子 ----
+const cv = $('fx'), cx = cv.getContext('2d');
+let W, H, parts = [], running = false, last = 0, charge = null, rain = null;
+function size() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0) }
+addEventListener('resize', size); size();
+function star(x, y, r, a) {
+  cx.beginPath();
+  for (let i = 0; i < 8; i++) { const q = i % 2 ? r * .22 : r, b = a + i * Math.PI / 4; cx.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q) }
+  cx.fill();
+}
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .04); last = now;
+  cx.clearRect(0, 0, W, H);
+  if (charge) for (let i = 0; i < 2 + charge.tier * 2; i++) {
+    const a = Math.random() * 7, r = Math.max(W, H) * (.35 + Math.random() * .3);
+    parts.push({ k: 'in', x: charge.x + Math.cos(a) * r, y: charge.y + Math.sin(a) * r, tx: charge.x, ty: charge.y, r: 4 + Math.random() * 7, c: pick(charge.colors), life: .55, max: .55 });
+  }
+  if (rain && now < rain.until && Math.random() < rain.rate) parts.push({ k: 'star', x: Math.random() * W, y: Math.random() * H * .9, vx: 0, vy: 26, g: 0, r: 7 + Math.random() * 15, a: 0, va: 1.5, c: pick(rain.colors), life: .9, max: .9 });
+  parts = parts.filter(p => (p.life -= dt) > 0 && p.y < H + 60);
+  for (const p of parts) {
+    const q = p.life / p.max;
+    cx.fillStyle = cx.strokeStyle = p.c;
+    if (p.k === 'in') {
+      const e = 1 - q, x = p.x + (p.tx - p.x) * e * e, y = p.y + (p.ty - p.y) * e * e, f = Math.max(0, e - .1), s = f * f;
+      cx.globalAlpha = Math.min(1, e * 3); cx.lineWidth = p.r * .5;
+      cx.beginPath(); cx.moveTo(p.x + (p.tx - p.x) * s, p.y + (p.ty - p.y) * s); cx.lineTo(x, y); cx.stroke();
+    } else if (p.k === 'ring') {
+      cx.globalAlpha = q; cx.lineWidth = 26 * q; cx.beginPath(); cx.arc(p.x, p.y, (1 - q * q) * p.r, 0, 7); cx.stroke();
+    } else {
+      p.vx *= 1 - 1.3 * dt; p.vy = p.vy * (1 - 1.3 * dt) + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+      cx.globalAlpha = p.k === 'star' ? Math.sin(Math.PI * Math.min(1, q)) : Math.min(1, q * 3);
+      if (p.k === 'paper') { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(1, Math.cos(p.a * 3)); cx.fillRect(-p.r, -p.r * .55, p.r * 2, p.r * 1.1); cx.restore() }
+      else star(p.x, p.y, p.r, p.a);
+    }
+  }
+  cx.globalAlpha = 1;
+  if (parts.length || charge || rain && now < rain.until) requestAnimationFrame(frame);
+  else { running = false; cx.clearRect(0, 0, W, H) }
+}
+const wake = () => { if (!running && !calm) { running = true; last = performance.now(); requestAnimationFrame(frame) } };
+function burst(x, y, tier) {
+  if (calm) return;
+  const colors = tier === 3 ? [...RAINBOW, '#ffd23f', '#ffd23f', '#fff3a8'] : TIERS[tier].colors, n = 50 + tier * 65;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 7, v = 200 + Math.random() * (650 + tier * 170), paper = tier > 0 && i % 2;
+    parts.push({ k: paper ? 'paper' : 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, g: paper ? 420 : 160, r: paper ? 5 + Math.random() * 5 : 7 + Math.random() * 17, a: Math.random() * 7, va: Math.random() * 8 - 4, c: pick(colors), life: 1 + Math.random() * (paper ? 2.4 : 1), max: 2.4 });
+  }
+  for (let i = 0; i <= Math.min(tier, 2); i++) parts.push({ k: 'ring', x, y, r: 380 + i * 240, c: colors[i % colors.length], life: .7 + i * .25, max: .7 + i * .25 });
+  rain = { until: performance.now() + 900 + tier * 1500, rate: .15 + tier * .15, colors };
+  wake();
+}
+
+// ---- 開封 ----
+let busy = false, skip = false, wakeWait = null, now = null;
+const wait = ms => skip || calm ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); wakeWait = () => { clearTimeout(t); r() } });
+const setTier = t => { document.body.dataset.tier = t; document.body.style.setProperty('--c', RAY[t]) };
+const say = s => $('msg').textContent = s;
+function flash() { if (!calm) $('flash').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-out' }) }
+
+function resetPack() {
+  charge = null; $('pack').className = ''; $('stage').hidden = false; $('hint').textContent = 'タップで開封';
+  document.body.classList.remove('hot', 'dark'); setTier(0); $('skip').hidden = true; busy = false;
+}
+async function openPack() {
+  if (busy) return;
+  busy = true; skip = false; say('');
+  try { ac ??= new AudioContext(); ac.resume() } catch {}
+  $('result').hidden = true; $('hist').hidden = true; $('stage').hidden = false; $('skip').hidden = false;
+  const pack = $('pack'), tier = rollTier();
+  pack.className = ''; scrollTo(0, 0);
+  let done = false;
+  const got = take().finally(() => done = true);
+  const box = pack.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+
+  document.body.classList.add('dark', 'hot'); pack.classList.add('shake');
+  // 1段ずつ色が昇格していく
+  for (let i = 0; i <= tier; i++) {
+    setTier(i); charge = { x, y, tier: i, colors: i > 2 ? RAINBOW : TIERS[i].colors }; wake();
+    pack.style.setProperty('--s', 3 + i * 2.5 + 'px');
+    $('hint').textContent = ['ゴゴゴ…', 'おっ？', 'おおっ！？', '激アツ！！', '虹だーー！！'][i];
+    tone(180 * 1.35 ** i, 0, .75, 'sawtooth', .05, 420 * 1.35 ** i); if (i) noise(0, .25, 900, .25);
+    await wait(i === tier ? 900 : 620);
+  }
+  while (!done) { if (skip) $('hint').textContent = 'GIFを取り寄せ中'; await new Promise(r => setTimeout(r, 80)) }
+  const { g, e } = await got;
+  if (e) { resetPack(); $('hist').hidden = false; say(e.message); return }
+
+  charge = null; $('hint').textContent = ''; noise(0, .3, 5000, .3);
+  pack.classList.replace('shake', 'rip');
+  await wait(480);
+  flash(); boom(tier); show({ ...g, tier }, true);
+  const c = $('card').getBoundingClientRect(); burst(c.left + c.width / 2, c.top + c.height / 2, tier);
+  document.body.classList.remove('dark'); $('skip').hidden = true; busy = false;
+  const h = [now, ...store.get('hist', []).filter(p => p.url !== now.url)].slice(0, 12);
+  store.set('hist', h); drawHist(h); prefetch();
+  setTimeout(() => { if (!busy) document.body.classList.remove('hot') }, 1500 + tier * 900);
+}
+function show(g, deal) {
+  now = g; say(''); setTier(g.tier);
+  $('stage').hidden = true; $('result').hidden = false;
+  $('card').className = 't' + g.tier; if (deal) { void $('card').offsetWidth; $('card').classList.add('in') }
+  $('rank').textContent = TIERS[g.tier].name;
+  $('gif').src = g.url; $('gif').alt = g.name; $('name').textContent = g.name; $('src').textContent = g.src; $('url').value = g.url;
+}
+function drawHist(h) {
+  $('hist').hidden = !h.length;
+  $('hist').replaceChildren(...h.map(g => {
+    const b = document.createElement('button'), i = new Image();
+    b.type = 'button'; b.className = 't' + g.tier; b.title = TIERS[g.tier].name + ' ' + g.name;
+    b.setAttribute('aria-label', b.title); i.referrerPolicy = 'no-referrer'; i.loading = 'lazy'; i.alt = ''; i.src = g.url;
+    b.append(i); b.onclick = () => { if (!busy) show(g) }; return b;
+  }));
+}
+async function copy(text, btn) {
+  let ok = true;
+  try { await navigator.clipboard.writeText(text) }
+  catch {
+    const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t); t.select(); try { ok = document.execCommand('copy') } catch { ok = false } t.remove();
+  }
+  btn.dataset.l ??= btn.textContent; btn.textContent = ok ? 'コピーした！' : 'コピー失敗';
+  if (ok) tone(1320, 0, .15, 'sine', .1);
+  clearTimeout(btn.t); btn.t = setTimeout(() => btn.textContent = btn.dataset.l, 1400);
+}
+
+$('pack').onclick = $('again').onclick = openPack;
+$('skip').onclick = () => { skip = true; wakeWait?.() };
+$('copy').onclick = e => copy(now.url, e.currentTarget);
+$('copymd').onclick = e => copy(`![${now.name.replace(/[\[\]]/g, '')}](${now.url})`, e.currentTarget);
+$('open').onclick = () => window.open(now.url, '_blank', 'noopener');
+$('url').onfocus = e => e.target.select();
+$('snd').onclick = () => { sound = !sound; store.set('sound', sound); showSound() };
+$('pool').value = store.get('pool', 'mix'); if (!$('pool').value) $('pool').value = 'mix';
+$('pool').onchange = () => { store.set('pool', $('pool').value); prefetch() };
+$('burst').setAttribute('d', 'M' + Array.from({ length: 36 }, (_, i) => { const r = i % 2 ? 78 : 112, a = i * Math.PI / 18; return (125 + r * Math.cos(a)).toFixed(1) + ' ' + (180 + r * Math.sin(a)).toFixed(1) }).join('L') + 'Z');
+showSound(); drawHist(store.get('hist', [])); prefetch();
+setTimeout(() => { if (blocked && !busy) say(BLOCKED) }, 1500);
+}
+</script>
+</body>
+</html>
